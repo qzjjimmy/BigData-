@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络数据采集与处理 - 全能刷题王</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card: #ffffff;
+        }
+
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: #1e293b; line-height: 1.6; margin: 0; padding-bottom: 50px; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        
+        header { text-align: center; margin-bottom: 30px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        
+        /* 统计栏 */
+        .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; position: sticky; top: 10px; z-index: 100; background: rgba(248, 250, 252, 0.9); padding: 10px; border-radius: 10px; backdrop-filter: blur(5px); }
+        .tab-btn { padding: 10px 15px; border: none; background: white; border-radius: 8px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); font-weight: 500; transition: all 0.2s; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        
+        .stat-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 10px; border-radius: 8px; text-align: center; border-left: 4px solid var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .stat-card span { display: block; font-size: 0.8em; color: #64748b; }
+        .stat-card b { font-size: 1.2em; color: var(--primary); }
+
+        /* 题目卡片 */
+        .quiz-card { background: var(--card); padding: 25px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+        .q-header { font-weight: 700; font-size: 1.1em; margin-bottom: 15px; color: #0f172a; }
+        
+        /* 作答区样式 */
+        .input-area { width: 100%; margin: 15px 0; }
+        textarea { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1em; resize: vertical; box-sizing: border-box; }
+        input[type="text"] { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option { padding: 12px 15px; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+        .option:hover { background: #f1f5f9; }
+        .option.correct { background: #dcfce7; border-color: var(--success); color: #166534; font-weight: 600; }
+        .option.wrong { background: #fee2e2; border-color: var(--danger); color: #991b1b; }
+
+        /* 答案解析区 */
+        .ans-box { display: none; background: #f0f9ff; border: 1px dashed #7dd3fc; padding: 15px; border-radius: 8px; margin-top: 15px; }
+        .ans-box b { color: #0369a1; }
+        
+        .action-btns { display: flex; gap: 10px; margin-top: 15px; }
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check { background: #64748b; color: white; }
+        .btn-yes { background: var(--success); color: white; display: none; }
+        .btn-no { background: var(--danger); color: white; display: none; }
+        
+        .done-tag { color: var(--success); font-weight: bold; float: right; }
+        
+        @media (max-width: 600px) {
+            .nav-tabs { font-size: 0.9em; }
+            .quiz-card { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>网络数据采集与处理刷题系统</h1>
+        <p>全库录入：共 78 道题 | 题型：填空、名解、简答、综合、单选</p>
+    </header>
+
+    <div class="nav-tabs" id="navTabs"></div>
+
+    <div class="stat-bar" id="statBar"></div>
+
+    <div id="quizContent"></div>
+</div>
+
+<script>
+const quizData = {
+    fill: {
+        name: "填空题",
+        questions: [
+            { q: "网络数据采集的核心环节包括____和____，其中前者负责建立与目标服务器的连接，后者负责提取所需数据。", a: "连接建立；数据提取" },
+            { q: "常用的网络数据采集工具中，____适合简单静态页面采集，____支持动态页面爬取，可模拟浏览器渲染行为。", a: "requests；Selenium" },
+            { q: "Kafka 的核心组件包括____、____和消费者组，三者协同实现消息的生产、存储与消费。", a: "生产者；主题" },
+            { q: "Kafka 中，消息被存储在____中，每个该组件可分为多个____，实现消息的分片存储与并行处理。", a: "主题；分区" },
+            { q: "Canal 的工作原理是模拟 MySQL 的____，监听数据库的变更操作；Maxwell 则基于____解析 MySQL 的二进制日志，获取数据变更。", a: "从库；binlog" },
+            { q: "Canal 默认将解析后的数据库变更数据以____格式发送，Maxwell 支持将数据发送至 Kafka、____等消息中间件。", a: "JSON；Redis" },
+            { q: "ELK 日志采集技术栈中，E 代表____，负责采集和转发日志；L 代表____，负责存储和检索日志数据。", a: "Elasticsearch；Logstash" },
+            { q: "ELK 栈中，K（Kibana）的主要功能是____和____，帮助用户直观展示和分析日志数据。", a: "日志可视化；数据统计分析" },
+            { q: "Kettle 工具中，____用于定义数据处理的流程，____用于定义数据的输入、转换与输出逻辑。", a: "作业；转换" },
+            { q: "Kettle 的核心操作包括____和____，前者用于数据的抽取与加载，后者用于数据的清洗与转换。", a: "抽取与加载；清洗与转换" },
+            { q: "网络数据采集需遵守____协议，避免非法采集；对于需要登录的网站，通常需要模拟____获取访问权限。", a: "HTTP；登录状态" },
+            { q: "网络数据采集时，____用于识别网页的结构和数据位置，____可避免采集请求过于频繁导致被目标网站封禁。", a: "XPath/CSS 选择器；延时请求" },
+            { q: "Kafka 中，____负责接收生产者发送的消息并写入磁盘，____负责从该组件中读取消息并消费。", a: "主题；消费者" },
+            { q: "Kafka 的消息具有____特性，确保消息被顺序消费；____机制可保证消息在集群故障时不丢失。", a: "顺序性；副本" },
+            { q: "Canal 支持____和增量同步两种模式，可实现数据库全量与增量数据的同步；Maxwell 的优势在于____轻量、配置简单，适合小型项目使用。", a: "全量同步；部署" },
+            { q: "Canal 可同步 MySQL 的____、更新、删除等操作，Maxwell 支持将解析后的数据以____格式输出至外部系统。", a: "插入；JSON" },
+            { q: "ELK 日志采集流程中，日志首先由 Filebeat 采集，然后发送至____，再由其转发至____进行存储。", a: "Logstash；Elasticsearch" },
+            { q: "ELK 栈中，Elasticsearch 基于____实现日志的全文检索，Kibana 可通过____展示日志分析结果，方便用户快速定位问题。", a: "倒排索引；可视化图表" },
+            { q: "Kettle 中，____是最小的执行单元，____用于管理多个该单元，实现复杂的数据处理任务。", a: "转换；作业" },
+            { q: "Kettle 支持与多种数据库连接，包括____和____，可实现不同数据源之间的数据同步与转换。", a: "MySQL；Oracle" }
+        ]
+    },
+    term: {
+        name: "名词解释",
+        questions: [
+            { q: "网络数据采集", a: "指通过一定的技术手段，从互联网网页、接口等数据源中获取所需数据的过程，核心环节包括连接建立、数据提取与存储，是数据预处理的基础步骤。" },
+            { q: "Kafka 主题", a: "Kafka 中用于存储消息的逻辑容器，是消息的分类集合，生产者将消息发送到指定主题，消费者从主题中读取消息，实现消息的分类管理与分发。" },
+            { q: "Canal", a: "一款开源的实时数据库采集工具，核心原理是模拟 MySQL 从库（Slave），监听 MySQL 的二进制日志，捕获数据库的插入、更新、删除等变更操作，并将变更数据同步至指定目的地。" },
+            { q: "ELK 日志采集技术栈", a: "由 Elasticsearch、Logstash、Kibana 三款工具组成的日志采集与分析体系，三者协同实现日志的采集、转发、存储、检索与可视化分析。" },
+            { q: "Kettle 转换", a: "Kettle 工具的核心组件之一，用于定义数据的输入、清洗、转换与输出逻辑，是实现数据处理的最小执行单元，可完成单一的数据处理任务。" },
+            { q: "动态网页采集", a: "针对采用 JavaScript 等技术动态生成内容的网页进行数据采集的方式，需借助 Selenium 等工具模拟浏览器渲染行为，获取动态加载的目标数据。" },
+            { q: "Kafka 分区", a: "Kafka 主题的细分单元，是消息的实际存储载体，一个主题可包含多个分区，实现消息的分片存储与并行处理，提升消息读写效率。" },
+            { q: "Maxwell", a: "一款轻量级的实时数据库变更采集工具，基于 MySQL 的二进制日志解析数据库变更数据，支持将变更数据发送至 Kafka、Redis 等消息中间件，配置简单、部署便捷。" },
+            { q: "Elasticsearch", a: "ELK 技术栈的核心组件，一款分布式全文检索与分析引擎，主要用于存储日志数据，支持全文检索、聚合分析等功能，为日志分析提供高效的数据查询能力。" },
+            { q: "Kettle 作业", a: "Kettle 工具中用于定义数据处理流程的组件，可管理多个转换，设置执行顺序、依赖关系与触发条件，实现复杂的数据处理流程调度。" }
+        ]
+    },
+    short: {
+        name: "简答题",
+        questions: [
+            { q: "简述网络数据采集的核心流程，至少包含 3 个关键环节。", a: "① 准备阶段：确定数据源、采集目标；② 连接建立：通过 HTTP 等协议与目标服务器建立连接；③ 数据提取：使用工具提取数据；④ 数据清洗（可选）：去除冗余；⑤ 数据存储：保存至数据库或文件。" },
+            { q: "简述 Kafka 的核心组件及其各自的主要功能。", a: "① 生产者：发送消息；② 主题：分类存储逻辑容器；③ 分区：实现分片存储与并行处理；④ 消费者：读取并消费消息；⑤ 消费者组：多个消费者共同消费一个主题提升效率。" },
+            { q: "简述 Canal 的工作原理，核心步骤是什么？", a: "① 模拟 MySQL 从库，发送同步请求；② 监听 MySQL 二进制日志，捕获变更操作；③ 解析变更数据并转为 JSON 等格式；④ 同步至 Kafka、Redis 等指定目的地。" },
+            { q: "简述 ELK 日志采集技术栈的组成及各组件的核心作用。", a: "① Elasticsearch：负责存储日志并支持全文检索与分析；② Logstash：负责采集、过滤、转换日志并转发；③ Kibana：负责日志数据的可视化图表展示。" },
+            { q: "简述动态网页采集与静态网页采集的区别，以及各自适用的场景。", a: "区别：静态采集内容固定、效率高（requests）；动态采集需模拟渲染、效率稍低（Selenium）。场景：静态适用于新闻等内容不随交互变化的页面；动态适用于电商列表、内容实时加载需交互的页面。" },
+            { q: "简述 Kafka 分区的作用及优势。", a: "作用：将主题消息分片存储。优势：① 提升并行读写效率；② 便于海量数据存储管理；③ 支持水平扩展，通过增加分区提升吞吐量。" },
+            { q: "简述 Maxwell 与 Canal 的核心区别，各自的适用场景是什么？", a: "区别：Canal 支持全量+增量，部署复杂；Maxwell 仅支持增量，轻量且配置简单。场景：Canal 适用于中大型项目及对全量同步有需求的场景；Maxwell 适用于快速部署的小型项目。" },
+            { q: "简述 Kettle 中作业与转换的区别与联系。", a: "区别：转换专注于单一数据的清洗转换逻辑，是最小单元；作业用于管理多个转换，控制执行顺序和依赖。联系：作业不直接处理数据，需调用转换，二者协同实现预处理流程。" }
+        ]
+    },
+    comp: {
+        name: "综合题",
+        questions: [
+            { q: "某同学需采集某静态网页的文章内容，选择简单采集工具，写出 1 种合适的工具及 2 个核心操作步骤。", a: "工具：requests。步骤：① 安装 requests 库并发送 HTTP 请求获取源码；② 解析源码（如用 BeautifulSoup）提取文章内容。" },
+            { q: "某系统每小时产生 10 万条日志，需通过 Kafka 存储，设计 1 个主题，说明应设置多少个分区及理由。", a: "分区设置：1 个。理由：数据量较小（每小时10万条折合每秒约28条），1个分区足以满足需求且部署最简单。" },
+            { q: "已知 Maxwell 采集 MySQL 数据的同步延迟为 0.5 秒/条，若某时刻有 80 条数据同时变更，同步完所有数据需要多少秒？写过程。", a: "计算过程：同步时间 = 单条延迟 × 数据条数 = 0.5 秒/条 × 80 条 = 40 秒。" },
+            { q: "某 ELK 部署中，Filebeat 每分钟采集 300 条，Logstash 处理 600 条，Elasticsearch 存储 900 条，求该系统每分钟最多可处理多少日志？", a: "答案：300条。依据：处理能力由木桶效应决定，取决于最慢的环节（瓶颈），Filebeat 采集能力最小，故最大处理量为 300 条。" },
+            { q: "Kettle 处理某批数据，每分钟清洗 400 条，共 4800 条，清洗完后需 1 分钟导出，求总耗时？", a: "过程：清洗时间 = 4800 ÷ 400 = 12 分钟；总时间 = 清洗 12 分钟 + 导出 1 分钟 = 13 分钟。" },
+            { q: "写出 2 种简单易操作的反反爬方法，无需复杂配置。", a: "① 设置延时请求（如请求间隔 1-2 秒）；② 模拟浏览器请求头（添加 User-Agent）。" },
+            { q: "已知 Kafka 某主题有 2 个分区，若有 1 个消费者组成消费者组，该消费者会消费几个分区的消息及原因？", a: "答案：2个。原因：消费者组中消费者数量少于分区数时，单个消费者会消费所有分区的消息以确保不遗漏。" },
+            { q: "Canal 同步速度每秒 120 条，需同步 3600 条，同步前准备时间 10 秒，共需多少秒？", a: "过程：同步数据时间 = 3600 ÷ 120 = 30 秒；总时间 = 准备 10s + 同步 30s = 40 秒。" },
+            { q: "某服务器每小时产生 1800 条日志，Filebeat 采集量是其 1.2 倍，求 Filebeat 每小时采集量？", a: "计算：1800 × 1.2 = 2160 条。" },
+            { q: "Kettle 清洗速度每分钟 400 条，处理 4800 条数据后需 1 分钟导出，求总时间？", a: "计算：清洗 4800/400=12 分钟，加上导出 1 分钟，共 13 分钟。" }
+        ]
+    },
+    choice: {
+        name: "单选题",
+        questions: [
+            { q: "以下哪种工具适合采集动态网页数据，可模拟浏览器渲染行为？", options: ["requests", "Selenium", "XPath", "BeautifulSoup"], a: "B" },
+            { q: "网络数据采集过程中，用于识别网页中目标数据位置的是：", options: ["HTTP 协议", "延时请求", "CSS 选择器", "Cookie"], a: "C" },
+            { q: "下列哪项不属于网络数据采集的核心环节？", options: ["连接建立", "数据提取", "数据建模", "数据存储"], a: "C" },
+            { q: "为避免采集请求过于频繁被目标网站封禁，可采取的措施是：", options: ["关闭浏览器", "增加延时请求", "更换 IP 地址", "清除 Cookie"], a: "B" },
+            { q: "Kafka 中，负责接收生产者发送的消息并写入磁盘的组件是：", options: ["消费者", "主题（Topic）", "分区（Partition）", "消费者组"], a: "B" },
+            { q: "下列关于 Kafka 消息特性的描述，错误的是：", options: ["具有顺序性", "支持消息持久化", "消息不可重复消费", "支持集群部署"], a: "C" },
+            { q: "Kafka 中，实现消息分片存储与并行处理的是：", options: ["生产者", "分区（Partition）", "副本", "消费者组"], a: "B" },
+            { q: "用于保证 Kafka 集群故障时消息不丢失的机制是：", options: ["顺序消费", "副本（Replication）", "分区存储", "消息持久化"], a: "B" },
+            { q: "Canal 的工作原理是模拟 MySQL 的哪种角色？", options: ["主库（Master）", "从库（Slave）", "客户端", "服务器"], a: "B" },
+            { q: "Maxwell 解析 MySQL 数据库变更数据的依据是：", options: ["日志文件", "二进制日志（binlog）", "配置文件", "数据表结构"], a: "B" },
+            { q: "以下哪种工具适合采集简单静态网页数据，轻量且易用？", options: ["Selenium", "requests", "Puppeteer", "Scrapy"], a: "B" },
+            { q: "网络数据采集需遵守的核心协议是：", options: ["TCP 协议", "UDP 协议", "HTTP 协议", "IP 协议"], a: "C" },
+            { q: "对于需要登录的网站，采集通常需要模拟：", options: ["IP 地址", "登录状态（Cookie/Session）", "浏览器版本", "操作系统"], a: "B" },
+            { q: "下列哪项是网络数据采集的常见风险？", options: ["数据冗余", "被目标网站封禁", "数据格式错误", "数据丢失"], a: "B" },
+            { q: "Kafka 中，负责从主题中读取消息并消费的组件是：", options: ["生产者", "消费者", "分区", "副本"], a: "B" },
+            { q: "Canal 和 Maxwell 都可采集哪种数据库的变更数据？", options: ["Oracle", "MySQL", "MongoDB", "SQL Server"], a: "B" },
+            { q: "Maxwell 支持将解析后的数据发送至：", options: ["RabbitMQ", "Kafka", "RocketMQ", "以上都支持"], a: "D" },
+            { q: "下列关于 ELK 组件的描述，错误的是：", options: ["Elasticsearch 支持全文检索", "Logstash 负责日志转发", "Kibana 负责日志采集", "Filebeat 轻量且低消耗"], a: "C" },
+            { q: "用于辅助采集日志，轻量且适合分布式部署的工具是：", options: ["Logstash", "Filebeat", "Kibana", "Elasticsearch"], a: "B" },
+            { q: "Elasticsearch 实现全文检索的核心是：", options: ["倒排索引", "正排索引", "哈希索引", "二叉树索引"], a: "A" },
+            { q: "Kibana 可通过哪种方式展示日志分析结果？", options: ["命令行", "可视化图表", "文本文件", "数据库表"], a: "B" },
+            { q: "Kettle 中，用于定义数据输入、转换与输出逻辑的是：", options: ["作业", "转换", "步骤", "连接"], a: "B" },
+            { q: "下列哪项是 Kettle 的核心功能？", options: ["日志采集", "消息队列", "数据抽取、转换与加载", "全文检索"], a: "C" },
+            { q: "Kettle 中，作业（Job）的主要作用是：", options: ["处理单个转换任务", "管理多个转换，实现复杂流程", "建立数据库连接", "清洗数据"], a: "B" },
+            { q: "下列关于 Kettle 的描述，正确的是：", options: ["只支持关系型数据库", "不支持动态数据转换", "开源且免费", "只能在 Windows 运行"], a: "C" },
+            { q: "下列关于 Canal 和 Maxwell 的对比，错误的是：", options: ["都可采集 MySQL 变更", "Maxwell 部署更轻量", "Canal 不支持全量同步", "都可发送至 Kafka"], a: "C" },
+            { q: "Canal 默认发送数据库变更数据的格式是：", options: ["XML", "JSON", "CSV", "TXT"], a: "B" },
+            { q: "ELK 日志采集栈中，负责采集和转发的组件是：", options: ["Elasticsearch", "Logstash", "Kibana", "Filebeat"], a: "B" },
+            { q: "用于存储和检索日志数据，支持全文检索的 ELK 组件是：", options: ["Elasticsearch", "Logstash", "Kibana", "Filebeat"], a: "A" },
+            { q: "ELK 栈中，Kibana 的主要功能是：", options: ["采集日志", "存储日志", "日志可视化与分析", "转发日志"], a: "C" }
+        ]
+    }
+};
+
+let userStats = JSON.parse(localStorage.getItem('采集考试Stats')) || {
+    fill: { correct: 0, count: 0 },
+    term: { correct: 0, count: 0 },
+    short: { correct: 0, count: 0 },
+    comp: { correct: 0, count: 0 },
+    choice: { correct: 0, count: 0 }
+};
+
+function saveStats() {
+    localStorage.setItem('采集考试Stats', JSON.stringify(userStats));
+    renderStats();
+}
+
+function renderStats() {
+    const bar = document.getElementById('statBar');
+    bar.innerHTML = Object.keys(quizData).map(key => {
+        const s = userStats[key];
+        const rate = s.count === 0 ? 0 : Math.round((s.correct / s.count) * 100);
+        return `
+            <div class="stat-card">
+                <span>${quizData[key].name}</span>
+                <b>${rate}%</b>
+                <span>${s.count} / ${quizData[key].questions.length}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+function switchTab(type) {
+    const content = document.getElementById('quizContent');
+    const tabs = document.getElementById('navTabs');
+    
+    // 更新Tabs按钮
+    tabs.innerHTML = Object.keys(quizData).map(key => `
+        <button class="tab-btn ${key === type ? 'active' : ''}" onclick="switchTab('${key}')">
+            ${quizData[key].name}
+        </button>
+    `).join('');
+
+    // 渲染题目
+    content.innerHTML = quizData[type].questions.map((q, i) => {
+        if (type === 'choice') {
+            return `
+                <div class="quiz-card" id="q-${type}-${i}">
+                    <div class="q-header">${i + 1}. ${q.q}</div>
+                    <div class="options">
+                        ${q.options.map((opt, idx) => {
+                            const label = String.fromCharCode(65 + idx);
+                            return `<div class="option" onclick="checkChoice('${type}', ${i}, '${label}', this)">${label}、${opt}</div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        } else if (type === 'fill') {
+            return `
+                <div class="quiz-card" id="q-${type}-${i}">
+                    <div class="q-header">${i + 1}. ${q.q}</div>
+                    <input type="text" placeholder="在此输入你的答案（多个空请用分号隔开）" id="input-${type}-${i}">
+                    <div class="ans-box" id="ans-${type}-${i}"><b>参考答案：</b>${q.a}</div>
+                    <div class="action-btns" id="btns-${type}-${i}">
+                        <button class="btn btn-check" onclick="showAns('${type}', ${i})">核对答案</button>
+                        <button class="btn btn-yes" onclick="mark('${type}', ${i}, true)">我写对了</button>
+                        <button class="btn btn-no" onclick="mark('${type}', ${i}, false)">我写错了</button>
+                    </div>
+                </div>
+            `;
+        } else {
+            return `
+                <div class="quiz-card" id="q-${type}-${i}">
+                    <div class="q-header">${i + 1}. ${q.q}</div>
+                    <textarea rows="3" placeholder="请在此简要输入你的回答..." id="input-${type}-${i}"></textarea>
+                    <div class="ans-box" id="ans-${type}-${i}"><b>标准参考：</b>${q.a}</div>
+                    <div class="action-btns" id="btns-${type}-${i}">
+                        <button class="btn btn-check" onclick="showAns('${type}', ${i})">核对答案并自评</button>
+                        <button class="btn btn-yes" onclick="mark('${type}', ${i}, true)">我回答正确</button>
+                        <button class="btn btn-no" onclick="mark('${type}', ${i}, false)">我不懂/错了</button>
+                    </div>
+                </div>
+            `;
+        }
+    }).join('');
+}
+
+function checkChoice(type, idx, label, el) {
+    const q = quizData[type].questions[idx];
+    const parent = el.parentElement;
+    if (parent.dataset.done) return;
+    
+    parent.dataset.done = "true";
+    userStats[type].count++;
+    
+    if (label === q.a) {
+        el.classList.add('correct');
+        userStats[type].correct++;
+    } else {
+        el.classList.add('wrong');
+        Array.from(parent.children).forEach(child => {
+            if (child.innerText.startsWith(q.a)) child.classList.add('correct');
+        });
+    }
+    saveStats();
+}
+
+function showAns(type, idx) {
+    document.getElementById(`ans-${type}-${idx}`).style.display = 'block';
+    document.getElementById(`btns-${type}-${idx}`).querySelector('.btn-check').style.display = 'none';
+    document.getElementById(`btns-${type}-${idx}`).querySelector('.btn-yes').style.display = 'inline-block';
+    document.getElementById(`btns-${type}-${idx}`).querySelector('.btn-no').style.display = 'inline-block';
+}
+
+function mark(type, idx, isCorrect) {
+    userStats[type].count++;
+    if (isCorrect) userStats[type].correct++;
+    
+    const btnArea = document.getElementById(`btns-${type}-${idx}`);
+    btnArea.innerHTML = `<span class="done-tag">${isCorrect ? '✅ 已记录：正确' : '❌ 已记录：错误'}</span>`;
+    
+    saveStats();
+}
+
+// 启动页面
+window.onload = () => {
+    renderStats();
+    switchTab('choice');
+};
+</script>
+
+</body>
+</html>
